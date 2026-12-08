@@ -546,7 +546,7 @@ def clinical_diagnosis_page():
             )
 
         st.subheader("C. Fungsi Visual & Lapang Pandang")
-        st.markdown("<span style='color:#ff4b4b; font-size:0.6rem;'>*data harus terisi semua</span>", unsafe_allow_html=True)
+        st.markdown("<span style='color:#ff4b4b; font-size:0.9rem;'>*data harus terisi semua</span>", unsafe_allow_html=True)
         col_c1, col_c2 = st.columns(2)
         with col_c1:
             bcva_desimal = st.number_input(

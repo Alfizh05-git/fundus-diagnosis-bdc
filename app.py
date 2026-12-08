@@ -545,7 +545,8 @@ def clinical_diagnosis_page():
                 "Sejak Kapan (bulan)", min_value=0.0, max_value=600.0, value=3.0, step=0.5
             )
 
-        st.subheader("C. Fungsi Visual & Lapang Pandang *|harus terisi semua| ")
+        st.subheader("C. Fungsi Visual & Lapang Pandang")
+        st.markdown("<span style='color:#ff4b4b; font-size:0.6rem;'>*data harus terisi semua</span>", unsafe_allow_html=True)
         col_c1, col_c2 = st.columns(2)
         with col_c1:
             bcva_desimal = st.number_input(

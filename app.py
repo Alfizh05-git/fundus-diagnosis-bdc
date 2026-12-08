@@ -69,19 +69,27 @@ GENDER_MAP = {
 }
 
 KELUHAN_MAP = {
-    "Tidak ada keluhan / Pemeriksaan rutin": 0,
-    "Penglihatan kabur (Blurred vision)": 1,
-    "Penurunan tajam penglihatan / Visual loss": 2,
-    "Gangguan penglihatan warna / Lapang pandang": 3,
-    "Lainnya": 4,
+    "Buram Perlahan": 0,
+    "Buram Mendadak": 1,
+    "Gangguan Lapang Pandang": 2,
+    "Lainnya": 3,
+    "Tidak ada keluhan": 4,
 }
 
 POLA_DEFEK_MAP = {
-    "Normal / Tidak ada defek": 0.0,
-    "Skotoma sentral / sekosentral": 1.0,
-    "Hemianopia / Kuadranopia": 2.0,
-    "Konstriksi perifer / Defek arkuata": 3.0,
-    "Defek difus / Total": 4.0,
+    "Normal": 0.0,
+    "Altitudinal": 1.0,
+    "Skotoma sentral": 2.0,
+    "Hemianopia": 3.0,
+    "Sekosentral": 4.0,
+    "Arkuata": 5.0,
+    "Generalized depression": 6.0,
+    "Parasentral": 7.0,
+    "Defek nasal": 8.0,
+    "Defek temporal": 9.0,
+    "Defek supertemporal": 10.0,
+    "Lainnya": 11.0,
+    "Tidak diperiksa": 12.0,
 }
 
 st.set_page_config(
@@ -544,7 +552,7 @@ def clinical_diagnosis_page():
                 "BCVA (desimal)", min_value=0.000, max_value=2.000, value=0.133, step=0.01, format="%.3f"
             )
             md_db = st.number_input(
-                "MD — Mean Deviation (tuliskan tanda jika ada, dB)",
+                "MD — Mean Deviation (tuliskan tanda (-) minus jika ada)",
                 min_value=-40.00,
                 max_value=10.00,
                 value=-16.68,
@@ -766,7 +774,7 @@ def main_app():
             st.write("**Model Parameter Klinis:** Random Forest + SHAP Scoring System")
 
     elif menu == "Diagnosis Foto Fundus":
-        st.header("🔬 Diagnosis Foto Fundus")
+        st.header("Diagnosis Foto Fundus")
         st.divider()
 
         model = load_fundus_model()

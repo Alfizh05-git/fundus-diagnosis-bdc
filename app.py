@@ -545,11 +545,11 @@ def clinical_diagnosis_page():
                 "Sejak Kapan (bulan)", min_value=0.0, max_value=600.0, value=3.0, step=0.5
             )
 
-        st.subheader("C. Fungsi Visual & Lapang Pandang")
+        st.subheader("C. Fungsi Visual & Lapang Pandang *|harus terisi semua| ")
         col_c1, col_c2 = st.columns(2)
         with col_c1:
             bcva_desimal = st.number_input(
-                "BCVA (desimal)", min_value=0.000, max_value=2.000, value=0.133, step=0.01, format="%.3f"
+                "TPDK - tajam penglihatan dengan koreksi (desimal)", min_value=0.000, max_value=2.000, value=0.133, step=0.01, format="%.3f"
             )
             md_db = st.number_input(
                 "MD — Mean Deviation (tuliskan tanda (-) minus jika ada)",
@@ -587,7 +587,7 @@ def clinical_diagnosis_page():
             "Jenis Kelamin": jenis_kelamin_label,
             "Keluhan Utama": keluhan_label,
             "Sejak Kapan": f"{sejak_kapan_bulan} bulan",
-            "BCVA (Desimal)": f"{bcva_desimal:.3f}",
+            "TPDK (Desimal)": f"{bcva_desimal:.3f}",
             "Pola Defek Lapang Pandang": pola_defek_label,
             "MD (dB)": f"{md_db:.2f} dB",
             "VFI": f"{vfi:.1f}%",

@@ -17,6 +17,11 @@ import tensorflow as tf
 from PIL import Image, ImageDraw
 
 # ==========================================
+# KONFIGURASI BRANDING & LOGO
+# ==========================================
+LOGO_PATH = "logo_optidisc.png"
+
+# ==========================================
 # KONFIGURASI MODEL FUNDUS (.H5)
 # ==========================================
 MODEL_PATH = os.path.join(tempfile.gettempdir(), "best_resnet50_model.h5")
@@ -29,10 +34,11 @@ CLASS_NAMES = ["Normal", "Atrofi Total", "Atrofi Parsial"]
 # ==========================================
 # KONFIGURASI MODEL PARAMETER KLINIS (.PKL)
 # ==========================================
-# Sesuaikan path lokal atau URL GitHub Releases untuk model .pkl Anda
 RF_LOCAL_MODEL_PATH = os.path.join("RandomForest_Scoring_System", "RandomForest_Final_Model.pkl")
 RF_TEMP_MODEL_PATH = os.path.join(tempfile.gettempdir(), "RandomForest_Final_Model.pkl")
-RF_MODEL_RELEASE_URL = "https://github.com/Alfizh05-git/fundus-diagnosis-bdc/releases/download/ML-model/RandomForest_Final_Model.pkl"  # Isi URL GitHub Releases jika file .pkl tidak di-commit ke repo
+RF_MODEL_RELEASE_URL = (
+    "https://github.com/Alfizh05-git/fundus-diagnosis-bdc/releases/download/ML-model/RandomForest_Final_Model.pkl"
+)
 
 RF_EXPLAINER_PATH = os.path.join("RandomForest_Scoring_System", "RandomForest_SHAP_Explainer.pkl")
 RF_WEIGHT_CSV_PATH = os.path.join("RandomForest_Scoring_System", "RandomForest_Score_Weight.csv")
@@ -49,7 +55,7 @@ CLINICAL_FEATURES = [
     "VFI",
 ]
 
-# Default Score Weight (Permutation Importance) sesuai tabel referensi Anda
+# Default Score Weight (Permutation Importance)
 DEFAULT_SCORE_WEIGHTS = {
     "Keluhan_Utama": 100.0000,
     "Sejak_Kapan_bulan": 81.0076,
@@ -62,7 +68,6 @@ DEFAULT_SCORE_WEIGHTS = {
 }
 
 # Mapping pilihan UI ke nilai numerik yang dipelajari model
-# (Sesuaikan angka mapping di bawah jika encoding label di dataset Anda berbeda)
 GENDER_MAP = {
     "Perempuan": 0,
     "Laki-laki": 1,
@@ -93,7 +98,7 @@ POLA_DEFEK_MAP = {
 }
 
 st.set_page_config(
-    page_title="Sistem Diagnosis Atrofi Papil - dr. Sita",
+    page_title="OptiDisc - Sistem Diagnosis Atrofi Papil",
     page_icon="🩺",
     layout="wide",
 )
@@ -118,12 +123,74 @@ if "clinical_form_key" not in st.session_state:
 
 
 # ==========================================
-# CSS KUSTOM UNTUK TAMPILAN KARTU HASIL
+# CSS KUSTOM (SIDEBAR GELAP TELMED + KARTU HASIL)
 # ==========================================
 def inject_custom_css():
     st.markdown(
         """
         <style>
+        /* --- Styling Sidebar Gelap Bergaya Telmed --- */
+        [data-testid="stSidebar"] {
+            background-color: #11131a;
+            border-right: 1px solid #1f2433;
+        }
+        [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+        [data-testid="stSidebar"] label {
+            color: #e2e8f0;
+        }
+        [data-testid="stSidebar"] hr {
+            border-color: #232838;
+        }
+
+        /* Menyembunyikan bulatan radio bawaan Streamlit & menjadikannya menu pill */
+        [data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
+            display: none !important;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] {
+            gap: 6px;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] > label {
+            background-color: transparent;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin: 0;
+            width: 100%;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+            background-color: #1b1f2e;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"],
+        [data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
+            background-color: #252850 !important;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] p,
+        [data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
+            color: #93a5ff !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stSidebar"] div[role="radiogroup"] > label p {
+            font-size: 0.96rem;
+            font-weight: 500;
+            color: #d1d5db;
+        }
+
+        /* Tombol Logout di Sidebar */
+        [data-testid="stSidebar"] button {
+            background-color: #1b1f2e;
+            color: #f87171;
+            border: 1px solid #2e3449;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        [data-testid="stSidebar"] button:hover {
+            background-color: #2a1f2d;
+            border-color: #ef4444;
+            color: #fca5a5;
+        }
+
+        /* --- Styling Kartu Hasil Diagnosis --- */
         .result-banner {
             background-color: #e6f4ea;
             border: 1px solid #ceead6;
@@ -204,8 +271,22 @@ def inject_custom_css():
 
 
 # ==========================================
-# UTILITAS GAMBAR & MODEL FUNDUS (.H5)
+# UTILITAS LOGO, GAMBAR & MODEL FUNDUS (.H5)
 # ==========================================
+@st.cache_data
+def get_trimmed_logo_bytes(logo_path: str) -> bytes | None:
+    """Memuat logo PNG dan memotong ruang kosong transparan di sekelilingnya."""
+    if not os.path.exists(logo_path):
+        return None
+    img = Image.open(logo_path).convert("RGBA")
+    bbox = img.getbbox()
+    if bbox:
+        img = img.crop(bbox)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def get_doctor_avatar() -> Image.Image:
     img = Image.new("RGB", (240, 240), color=(224, 242, 254))
     draw = ImageDraw.Draw(img)
@@ -384,8 +465,6 @@ def load_clinical_scoring_assets():
         with open(model_file, "rb") as f:
             rf_pipeline = pickle.load(f)
 
-        # JANGAN load RandomForest_SHAP_Explainer.pkl (penyebab error bytecode Python).
-        # Bangun ulang TreeExplainer langsung dari estimator RandomForest:
         if hasattr(rf_pipeline, "named_steps"):
             rf_estimator = list(rf_pipeline.named_steps.values())[-1]
         else:
@@ -404,6 +483,7 @@ def load_clinical_scoring_assets():
         st.error(f"Gagal memuat aset model parameter klinis: {exc}")
         st.code(traceback.format_exc(), language="text")
         return None, None, None
+
 
 def compute_clinical_shap_values(explainer, transformed_df: pd.DataFrame, n_classes: int) -> np.ndarray:
     """Menormalisasi output SHAP menjadi array (1, n_features, n_classes)."""
@@ -425,14 +505,13 @@ def run_clinical_scoring(
     explainer,
     weight_lookup: dict,
 ) -> dict:
-    """Menjalankan prediksi probabilitas & tabel kontribusi SHAP sesuai notebook training."""
+    """Menjalankan prediksi probabilitas & tabel kontribusi SHAP."""
     patient_data = pd.DataFrame([patient_dict])[CLINICAL_FEATURES]
 
     probabilities = np.asarray(rf_pipeline.predict_proba(patient_data)[0], dtype=np.float64)
     predicted_id = int(rf_pipeline.predict(patient_data)[0])
     class_order = list(getattr(rf_pipeline, "classes_", [0, 1, 2]))
 
-    # Transformasi fitur jika pipeline memiliki preprocessor sebelum classifier
     X_for_shap = patient_data.copy()
     if hasattr(rf_pipeline, "steps") and len(rf_pipeline.steps) > 1:
         for step_name, step_obj in rf_pipeline.steps[:-1]:
@@ -441,7 +520,7 @@ def run_clinical_scoring(
 
     shap_values = compute_clinical_shap_values(explainer, X_for_shap, len(class_order))[0]
     expected_values = np.asarray(explainer.expected_value).reshape(-1)
-    
+
     class_tables = {}
     for idx, class_id in enumerate(class_order):
         label = CLASS_NAMES[int(class_id)]
@@ -488,8 +567,14 @@ def login_page():
     _, col_mid, _ = st.columns([1, 1.4, 1])
     with col_mid:
         st.markdown("<br><br>", unsafe_allow_html=True)
-        st.title("Welcome to OptiDisc")
-        st.caption("Silakan masuk menggunakan akun dokter")
+        logo_bytes = get_trimmed_logo_bytes(LOGO_PATH)
+        if logo_bytes:
+            render_bytes_image(logo_bytes, width=280)
+            st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
+        else:
+            st.title("Welcome to OptiDisc")
+
+        st.caption("Sistem Diagnosis Atrofi Papil Optik — Silakan masuk menggunakan akun dokter")
 
         with st.form("login_form"):
             username = st.text_input("Username")
@@ -550,7 +635,12 @@ def clinical_diagnosis_page():
         col_c1, col_c2 = st.columns(2)
         with col_c1:
             bcva_desimal = st.number_input(
-                "TPDK - tajam penglihatan dengan koreksi (desimal)", min_value=0.000, max_value=2.000, value=0.133, step=0.01, format="%.3f"
+                "TPDK - tajam penglihatan dengan koreksi (desimal)",
+                min_value=0.000,
+                max_value=2.000,
+                value=0.133,
+                step=0.01,
+                format="%.3f",
             )
             md_db = st.number_input(
                 "MD — Mean Deviation (tuliskan tanda (-) minus jika ada)",
@@ -614,7 +704,7 @@ def clinical_diagnosis_page():
         st.session_state.clinical_result = res_payload
         st.session_state.history.append(res_payload)
 
-    # --- TAMPILAN HASIL DIAGNOSIS (SESUAI REFERENSI UI) ---
+    # --- TAMPILAN HASIL DIAGNOSIS ---
     if st.session_state.clinical_result is not None:
         res = st.session_state.clinical_result
         out = res["scoring_output"]
@@ -644,7 +734,7 @@ def clinical_diagnosis_page():
             unsafe_allow_html=True,
         )
 
-        # 2. Tiga Kartu Kelas (Normal / Partial / Total)
+        # 2. Tiga Kartu Kelas
         card_cols = st.columns(3)
         card_meta = [
             ("Normal", "Normal", "Class 1"),
@@ -665,7 +755,7 @@ def clinical_diagnosis_page():
                     unsafe_allow_html=True,
                 )
 
-        # 3. Classification Probabilities dengan Progress Bar
+        # 3. Classification Probabilities
         st.markdown("#### Classification probabilities")
         prob_lookup = {
             CLASS_NAMES[int(cid)]: float(probs[i] * 100.0)
@@ -702,7 +792,7 @@ def clinical_diagnosis_page():
         )
         st.table(summary_table)
 
-        # 5. Detail SHAP Scoring System (Expandable)
+        # 5. Detail SHAP Scoring System
         with st.expander("Lihat Detail SHAP Scoring System per Kelas"):
             st.markdown("**Final Scoring Summary**")
             st.dataframe(out["summary_df"].round(4), use_container_width=True, hide_index=True)
@@ -713,7 +803,7 @@ def clinical_diagnosis_page():
                     if cname in out["class_tables"]:
                         st.dataframe(out["class_tables"][cname].round(4), use_container_width=True, hide_index=True)
 
-        # 6. Tombol Aksi Lanjutan: Riwayat Diagnosis & Diagnosis Pasien Lain
+        # 6. Tombol Aksi Lanjutan
         st.markdown("---")
         act_col1, act_col2 = st.columns(2)
         with act_col1:
@@ -733,28 +823,74 @@ def clinical_diagnosis_page():
 def main_app():
     inject_custom_css()
 
-    menu_options = [
-        "Profil Dokter",
-        "Diagnosis Foto Fundus",
-        "Diagnosis Parameter Klinis",
-        "Riwayat Diagnosis",
+    # Mapping menu internal ke label tampilan sidebar dengan ikon bergaya Telmed
+    menu_items = [
+        ("Profil Dokter", "👨‍⚕️  Profil Dokter"),
+        ("Diagnosis Foto Fundus", "👁️  Diagnosis Foto Fundus"),
+        ("Diagnosis Parameter Klinis", "📋  Diagnosis Parameter Klinis"),
+        ("Riwayat Diagnosis", "🕒  Riwayat Diagnosis"),
     ]
+    internal_menus = [item[0] for item in menu_items]
+    display_labels = [item[1] for item in menu_items]
 
     with st.sidebar:
-        st.title("Navigasi")
-        st.write("Login sebagai: **dr. Sita**")
-        st.divider()
-        current_index = menu_options.index(st.session_state.active_menu)
-        selected_menu = st.radio(
-            "Pilih Menu",
-            menu_options,
-            index=current_index,
+        # 1. Header Logo OptiDisc + Subjudul Institusi/Sistem
+        logo_bytes = get_trimmed_logo_bytes(LOGO_PATH)
+        if logo_bytes:
+            b64_logo = base64.b64encode(logo_bytes).decode("utf-8")
+            st.markdown(
+                f"""
+                <div style="padding: 4px 4px 6px 4px;">
+                    <img src="data:image/png;base64,{b64_logo}" style="width: 185px; max-width: 100%; display: block;" />
+                    <div style="color: #8b949e; font-size: 0.85rem; margin-top: 8px; font-weight: 500;">
+                        Sistem Diagnosis Atrofi Papil
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                """
+                <div style="padding: 4px 4px 6px 4px;">
+                    <div style="color: #f97316; font-size: 1.5rem; font-weight: 800;">OPTIDISC</div>
+                    <div style="color: #8b949e; font-size: 0.85rem; margin-top: 4px;">
+                        Sistem Diagnosis Atrofi Papil
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        # 2. Label Role & Nama Dokter (seperti "Dokter Spesialis" pada referensi Telmed)
+        st.markdown(
+            """
+            <div style="padding: 12px 4px 4px 4px;">
+                <div style="color: #9ca3af; font-size: 0.85rem; font-weight: 700;">Dokter Spesialis</div>
+                <div style="color: #f3f4f6; font-size: 0.95rem; font-weight: 600; margin-top: 2px;">dr. Sita</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        if selected_menu != st.session_state.active_menu:
-            st.session_state.active_menu = selected_menu
+
+        st.divider()
+
+        # 3. Navigasi Menu Bergaya Pill
+        current_index = internal_menus.index(st.session_state.active_menu)
+        selected_display = st.radio(
+            "Navigasi",
+            display_labels,
+            index=current_index,
+            label_visibility="collapsed",
+        )
+        selected_internal = internal_menus[display_labels.index(selected_display)]
+        if selected_internal != st.session_state.active_menu:
+            st.session_state.active_menu = selected_internal
             st.rerun()
 
         st.divider()
+
+        # 4. Tombol Logout
         if st.button("Logout", use_container_width=True):
             st.session_state.logged_in = False
             st.rerun()

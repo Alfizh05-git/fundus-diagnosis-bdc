@@ -830,10 +830,10 @@ def main_app():
 
     # Mapping menu internal ke label tampilan sidebar dengan ikon bergaya Telmed
     menu_items = [
-        ("Profil Dokter", "👨‍⚕️  Profil Dokter"),
-        ("Diagnosis Foto Fundus", "👁️  Diagnosis Foto Fundus"),
-        ("Diagnosis Parameter Klinis", "📋  Diagnosis Parameter Klinis"),
-        ("Riwayat Diagnosis", "🕒  Riwayat Diagnosis"),
+        ("Profil Dokter", "  Profil Dokter"),
+        ("Diagnosis Foto Fundus", "  Diagnosis Foto Fundus"),
+        ("Diagnosis Parameter Klinis", "  Diagnosis Parameter Klinis"),
+        ("Riwayat Diagnosis", "  Riwayat Diagnosis"),
     ]
     internal_menus = [item[0] for item in menu_items]
     display_labels = [item[1] for item in menu_items]

@@ -19,7 +19,8 @@ from PIL import Image, ImageDraw
 # ==========================================
 # KONFIGURASI BRANDING & LOGO
 # ==========================================
-LOGO_PATH = "logo_optidisc.png"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+LOGO_PATH = os.path.join(BASE_DIR, "logo_optidisc.png")
 
 # ==========================================
 # KONFIGURASI MODEL FUNDUS (.H5)
@@ -275,16 +276,20 @@ def inject_custom_css():
 # ==========================================
 @st.cache_data
 def get_trimmed_logo_bytes(logo_path: str) -> bytes | None:
-    """Memuat logo PNG dan memotong ruang kosong transparan di sekelilingnya."""
-    if not os.path.exists(logo_path):
+    """Memuat logo PNG dengan aman; mengembalikan None jika file tidak valid/LFS pointer."""
+    if not os.path.exists(logo_path) or os.path.getsize(logo_path) < 512:
         return None
-    img = Image.open(logo_path).convert("RGBA")
-    bbox = img.getbbox()
-    if bbox:
-        img = img.crop(bbox)
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return buf.getvalue()
+    try:
+        with Image.open(logo_path) as raw_img:
+            img = raw_img.convert("RGBA")
+        bbox = img.getbbox()
+        if bbox:
+            img = img.crop(bbox)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
 
 
 def get_doctor_avatar() -> Image.Image:

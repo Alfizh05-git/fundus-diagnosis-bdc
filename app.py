@@ -20,7 +20,12 @@ from PIL import Image, ImageDraw
 # KONFIGURASI BRANDING & LOGO
 # ==========================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOGO_PATH = os.path.join(BASE_DIR, "logo_optidisc.png")
+LOGO_CANDIDATES = [
+    os.path.join(BASE_DIR, "logo_optidisc.png"),
+    os.path.join(BASE_DIR, "logo_optidisc.png.png"),
+    "logo_optidisc.png",
+    "logo_optidisc.png.png",
+]
 
 # ==========================================
 # KONFIGURASI MODEL FUNDUS (.H5)
